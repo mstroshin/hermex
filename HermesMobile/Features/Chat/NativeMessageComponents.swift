@@ -169,40 +169,52 @@ private struct NativeMessageTableView: View {
 
     var body: some View {
         NativeMessagePanel(title: table.title, symbol: "tablecells") {
-            ScrollView(.horizontal) {
-                Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
-                    GridRow {
-                        ForEach(table.columns.indices, id: \.self) { column in
-                            cell(table.columns[column], header: true)
-                                .accessibilityAddTraits(.isHeader)
-                        }
-                    }
-                    .background(Color(.appFillSecondary))
-                    ForEach(table.rows.indices, id: \.self) { index in
-                        Divider().gridCellUnsizedAxes(.horizontal)
-                        let row = table.rows[index]
-                        GridRow {
-                            ForEach(row.indices, id: \.self) { column in
-                                cell(row[column], header: false)
-                                    .accessibilityLabel(Text(verbatim: table.columns[column]))
-                                    .accessibilityValue(Text(verbatim: row[column]))
-                            }
-                        }
-                    }
+            ViewThatFits(in: .horizontal) {
+                grid(fillsWidth: true)
+                ScrollView(.horizontal) {
+                    grid(fillsWidth: false)
                 }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .horizontalOverflowFades(.mask)
             }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .horizontalOverflowFades(.mask)
         }
     }
 
-    private func cell(_ value: String, header: Bool) -> some View {
-        TableCellWidthCap(minWidth: minimumColumnWidth, maxWidth: maximumColumnWidth) {
-            Text(verbatim: value)
-                .font(AppFont.subheadline(weight: header ? .semibold : .regular))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 7)
+    private func grid(fillsWidth: Bool) -> some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow {
+                ForEach(table.columns.indices, id: \.self) { column in
+                    cell(table.columns[column], header: true, fillsWidth: fillsWidth)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+            .background(Color(.appFillSecondary))
+            ForEach(table.rows.indices, id: \.self) { index in
+                Divider().gridCellUnsizedAxes(.horizontal)
+                let row = table.rows[index]
+                GridRow {
+                    ForEach(row.indices, id: \.self) { column in
+                        cell(row[column], header: false, fillsWidth: fillsWidth)
+                            .accessibilityLabel(Text(verbatim: table.columns[column]))
+                            .accessibilityValue(Text(verbatim: row[column]))
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func cell(_ value: String, header: Bool, fillsWidth: Bool) -> some View {
+        let label = Text(verbatim: value)
+            .font(AppFont.subheadline(weight: header ? .semibold : .regular))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+        if fillsWidth {
+            label.frame(minWidth: minimumColumnWidth, idealWidth: minimumColumnWidth,
+                        maxWidth: .infinity, alignment: .leading)
+        } else {
+            TableCellWidthCap(minWidth: minimumColumnWidth, maxWidth: maximumColumnWidth) { label }
         }
     }
 }
