@@ -232,6 +232,7 @@ struct MessageBubbleView: View {
                         loadMediaData: media.loadData,
                         onPreviewMedia: media.preview
                     )
+                    .environment(\.presentsNativeMessageBlocks, message.role == "assistant")
                 }
                 .onGeometryChange(for: Bool.self) { geometry in
                     guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }

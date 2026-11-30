@@ -28,6 +28,10 @@ final class ComposerChipTextView: UITextView, UIGestureRecognizerDelegate {
         pendingTransitionFocus = nil
     }
 
+    static func dismissKeyboard() {
+        UIApplication.shared.sendAction(#selector(resignForDictation), to: nil, from: nil, for: nil)
+    }
+
     @objc func resignForDictation() {
         if markedTextRange != nil { unmarkText() }
         _ = resignFirstResponder()

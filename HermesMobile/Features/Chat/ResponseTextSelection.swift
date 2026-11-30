@@ -16,6 +16,7 @@ struct ResponseTextSelection<Content: View>: UIViewControllerRepresentable {
     @Environment(\.transcriptHTMLReportLoader) private var htmlReportLoader
     @Environment(\.markdownTableEdgeFadeColor) private var tableEdgeFadeColor
     @Environment(\.chatDisclosureToggled) private var chatDisclosureToggled
+    @Environment(\.nativeMessageDraftAction) private var nativeMessageDraftAction
     @Environment(\.openURL) private var openURL
     @State private var contentHeight: CGFloat = 0
 
@@ -42,7 +43,8 @@ struct ResponseTextSelection<Content: View>: UIViewControllerRepresentable {
             previewsHermesDocuments: previewsHermesDocuments,
             htmlReportLoader: htmlReportLoader,
             tableEdgeFadeColor: tableEdgeFadeColor,
-            chatDisclosureToggled: chatDisclosureToggled
+            chatDisclosureToggled: chatDisclosureToggled,
+            nativeMessageDraftAction: nativeMessageDraftAction
         ))
         guard controller.rendering != rendering else { return }
         controller.rendering = rendering
@@ -61,6 +63,7 @@ struct ResponseTextSelection<Content: View>: UIViewControllerRepresentable {
             .environment(\.transcriptHTMLReportLoader, environment.htmlReportLoader)
             .environment(\.markdownTableEdgeFadeColor, environment.tableEdgeFadeColor)
             .environment(\.chatDisclosureToggled, environment.chatDisclosureToggled)
+            .environment(\.nativeMessageDraftAction, environment.nativeMessageDraftAction)
             .environment(\.openURL, controller.forwardedOpenURL))
     }
 
@@ -80,6 +83,7 @@ struct ResponseSelectionEnvironment: Equatable {
     let htmlReportLoader: TranscriptHTMLReportLoader?
     let tableEdgeFadeColor: Color?
     let chatDisclosureToggled: ChatDisclosureToggleAction
+    let nativeMessageDraftAction: NativeMessageDraftAction?
 }
 
 struct ResponseSelectionRendering: Equatable {

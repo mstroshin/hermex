@@ -6,8 +6,10 @@ enum HermesREST: Equatable, Sendable {
         To send the user a file from this machine, write MEDIA:/absolute/path/to/file in your reply: \
         images show inline, audio plays in the chat, video opens from a tile, and any other file arrives \
         as a file the user can save or share. Send the file rather than asking the user to open a path. \
-        Hermex has no tours, tips, panes or layouts: don't call gui_tour or show_tip; set_theme changes \
-        only light, dark and the accent.
+        Hermex has no tours, tips or workspace layout controls. Skip gui_tour and show_tip. \
+        set_theme changes only light, dark and the accent.
+
+        \(NativeMessageDocument.platformHint)
         """
 
     static let sessionPageSize = 100

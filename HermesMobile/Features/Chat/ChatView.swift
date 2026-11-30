@@ -849,7 +849,7 @@ struct ChatView: View {
                 entry: WorkspaceEntry(name: reference.name, path: reference.path),
                 initialLine: reference.line,
                 onAPIError: onAPIError,
-                onAddToPrompt: reviewCommentHook,
+                onAddToPrompt: appendToDraft,
                 onReturnToChat: { openedFileReference = nil }
             )
             .id(reference)
@@ -1457,7 +1457,7 @@ struct ChatView: View {
                 git: gitAvailabilityViewModel.git,
                 progress: reviewProgress,
                 onAPIError: onAPIError,
-                onAddToPrompt: reviewCommentHook,
+                onAddToPrompt: appendToDraft,
                 onReturnToChat: closeGitPresentation
             )
         case .commit:
@@ -1508,13 +1508,13 @@ struct ChatView: View {
                 scope: scope,
                 progress: reviewProgress,
                 onAPIError: onAPIError,
-                onAddToPrompt: reviewCommentHook,
+                onAddToPrompt: appendToDraft,
                 onReturnToChat: closeGitPresentation
             )
         }
     }
 
-    private var reviewCommentHook: ((String) -> Void)? {
+    private var appendToDraft: ((String) -> Void)? {
         guard !session.isSessionReadOnly else { return nil }
         return { markdown in
             draftMessage = ReviewCommentComposer.appending(markdown, to: draftMessage)
@@ -2075,7 +2075,7 @@ struct ChatView: View {
                 files: workspaceFiles,
                 search: viewModel.workspaceFileSearch,
                 onAPIError: onAPIError,
-                onAddToPrompt: reviewCommentHook
+                onAddToPrompt: appendToDraft
             )
         } label: {
             Label("Files", systemImage: "folder")
@@ -2264,7 +2264,7 @@ struct ChatView: View {
             terminalReplyRenderIDs: structure.terminalReplyRenderIDs,
             expandedTurnKeys: viewModel.expandedTurnKeys,
             onToggleTurnFold: toggleTurnFold,
-            onDismissKeyboard: dismissKeyboard,
+            onDismissKeyboard: ComposerChipTextView.dismissKeyboard,
             onScrollToBottom: scrollToBottom,
             onScrollToLatestTranscriptMessage: { proxy in
                 scrollToLatestTranscriptMessage(proxy)
@@ -2330,6 +2330,12 @@ struct ChatView: View {
         .onChange(of: viewModel.messages.isEmpty, initial: true) { _, isEmpty in
             if !isEmpty { endSessionOpenSignpost() }
         }
+        .nativeMessageDraft(appendToDraft.map { append in
+            { response in
+                append(response)
+                requestComposerFocusIfPossible()
+            }
+        })
         .environment(\.composerChipCatalog, viewModel.composerChipCatalog)
         .transcriptLinks(perform: handleTranscriptLink)
         .environment(\.chatWorkspaceRoot, viewModel.transcriptWorkspaceRoot(listedFolder: hermesRowWorkspace) ?? session.workspace)

@@ -94,6 +94,7 @@ import SwiftUI
             .scrollDismissesKeyboard(.interactively)
             .contentShape(Rectangle())
             .simultaneousGesture(TapGesture().onEnded { dismissKeyboard() })
+            .nativeMessageDraft(appendToDraft)
             .defaultScrollAnchor(showsThreadOverview ? .top : .bottom, for: .initialOffset)
             .defaultScrollAnchor(showsThreadOverview ? nil : ChatScrollPolicy.sizeChangeAnchor(shouldFollowLatestMessage: followsLatest), for: .sizeChanges)
             .onChange(of: availableSearchSequence, initial: true) { _, sequence in
@@ -207,8 +208,16 @@ import SwiftUI
             .sorted { $0.seq < $1.seq }
     }
 
-    func dismissKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    func dismissKeyboard() { ComposerChipTextView.dismissKeyboard() }
+
+    private var canEditComposer: Bool { reader.showsComposer && reader.mayEditDraft(in: threadID) }
+
+    private var appendToDraft: ((String) -> Void)? {
+        guard canEditComposer else { return nil }
+        return { response in
+            guard canEditComposer else { return }
+            reader.setDraft(ReviewCommentComposer.appending(response, to: reader.draft(in: threadID)), in: threadID)
+        }
     }
 
     private func seedWindow() { window.seed(transcriptEvents, live: reader.link == .live, overview: showsThreadOverview) }
@@ -385,6 +394,7 @@ private struct BotRoomEventView: View {
                         Text(event.sender(in: room)).font(AppFont.caption()).foregroundStyle(.appSecondary)
                         ResponseTextSelection(identity: messageText, collectsGlyphs: responseIsVisible) {
                             MarkdownRenderer(content: messageText)
+                                .environment(\.presentsNativeMessageBlocks, true)
                                 .environment(\.markdownTableEdgeFadeColor, nil)
                         }
                         .onGeometryChange(for: Bool.self) { geometry in
@@ -396,7 +406,7 @@ private struct BotRoomEventView: View {
                     }
                     Spacer(minLength: 20)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
                 footer.padding(.leading, 34)
             }
         } else {

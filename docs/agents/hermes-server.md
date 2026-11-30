@@ -390,7 +390,7 @@ On a gateway Webapp, `gui` also gives the agent the `desktop_ui` toolset
 (`gateway/session_policy.py`, `toolsets.py`): `set_theme`, `show_tip` and `gui_tour`, which the
 pin defers behind `tool_search`. `hermes serve` adds it only for `desktop`
 (`tui_gateway/agent_factory.py` `_gui_surface_toolsets`), so there a Hermex agent's `set_theme`
-is refused before any request (captured at the pin, #1727). The note says Hermex has no tours, tips, panes or layouts
+is refused before any request (captured at the pin, #1727). The note describes the [native message format](../native-messages.md) and says Hermex has no tours, tips or workspace layout controls
 and that `set_theme` changes only light, dark and the accent (#1727); the chat answers
 `set_theme`'s requests itself (`bots.md` § blocking requests). Changing the note's text rewrites
 every Profile's copy on its next sign-in check.

@@ -208,14 +208,21 @@ private struct ChatMarkdownView: View {
     }
 }
 
-private struct MathFenceOrCodeBlock: View {
+private struct ChatMarkdownFence: View {
     let language: String?
     let content: String
     let isStreaming: Bool
     @Environment(\.markdownReplyIsStreaming) private var replyIsStreaming
+    @Environment(\.presentsNativeMessageBlocks) private var presentsNativeMessageBlocks
+    @Environment(\.nativeMessageDraftAction) private var draftAction
 
     var body: some View {
-        if MathFenceLanguage.matches(language), MathLaTeX.isRenderable(content) {
+        if presentsNativeMessageBlocks, !isStreaming, !replyIsStreaming, language == NativeMessageDocument.language,
+           let blocks = NativeMessageDocument.decode(content) {
+            NativeMessageComponents(blocks: blocks, onSubmit: draftAction.map { action in
+                { text in action.append?(text) }
+            })
+        } else if MathFenceLanguage.matches(language), MathLaTeX.isRenderable(content) {
             DisplayMathView(latex: content)
         } else {
             ChatCodeBlock(
@@ -1271,7 +1278,7 @@ private extension MarkdownUI.Theme {
                 BackgroundColor(ChatMarkdownInlineStyle.codeBackground)
             }
             .codeBlock { configuration in
-                MathFenceOrCodeBlock(
+                ChatMarkdownFence(
                     language: configuration.language,
                     content: configuration.content,
                     isStreaming: isStreaming

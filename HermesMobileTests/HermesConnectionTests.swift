@@ -625,9 +625,12 @@ import XCTest
     }
 
     func testThePlatformNoteIsWrittenOnlyWhenMissingOrChanged() async throws {
+        XCTAssertFalse(NativeMessageDocument.platformHint.isEmpty)
+        XCTAssertTrue(HermesREST.platformNote.contains(NativeMessageDocument.platformHint))
         let rows: [(hints: BotJSON, writes: Int)] = [
             (.null, 1),
-            (.object(["gui": .object(["append": .string("An older note.")])]), 1),
+            (.object(["gui": .object(["append": .string("An older note."),
+                                       "replace": .string("My own instructions.")])]), 1),
             (.object(["hermex": .object(["append": .string(HermesREST.platformNote)])]), 1),
             (.object(["gui": .object(["append": .string(HermesREST.platformNote)])]), 0)
         ]

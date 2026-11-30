@@ -1545,7 +1545,7 @@ struct MessageComposerView: View {
         voiceInput.providerPreference = ComposerSTTProviderPreference.storedValue(sttProviderPreferenceRawValue)
         restoresFocusAfterDictation = isFocused
         if isFocused {
-            UIApplication.shared.sendAction(#selector(ComposerChipTextView.resignForDictation), to: nil, from: nil, for: nil)
+            ComposerChipTextView.dismissKeyboard()
             isFocused = false
         }
         let start = voiceInput.scheduleToggle(
