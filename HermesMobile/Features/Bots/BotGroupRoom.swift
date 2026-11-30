@@ -104,6 +104,12 @@ struct BotRoomEvent: Identifiable, Equatable {
         let id = payload["member_id"].text ?? actor["id"].text
         return room.members.first { $0.id == id }
     }
+    func localImageProfile(in room: BotGroupRoom) -> String? {
+        guard kind == "message.member", actor["kind"].text == "member", actor["connection_id"] == .null,
+              let member = member(in: room), member.id == actor["id"].text,
+              let profile = member.profile, !profile.isEmpty, profile == actor["profile"].text else { return nil }
+        return profile
+    }
     func sender(in room: BotGroupRoom) -> String {
         actor["display_name"].text ?? member(in: room)?.name ?? actor["profile"].text ?? String(localized: "Bot")
     }

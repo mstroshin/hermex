@@ -36,6 +36,35 @@ final class TranscriptLinkPreviewTests: XCTestCase {
         XCTAssertEqual(url.absoluteString, "https://public.example")
     }
 
+    func testPreviewIgnoresAnImageURLInANestedHermesUIExample() {
+        let markdown = """
+        ````markdown
+        ```hermes-ui
+        {"version":1,"blocks":[{"type":"card","title":"Example","image":{"src":
+        "https://sample.example/photo.jpg","alt":"Example photo"}}]}
+        ```
+        ````still-an-example
+        An example link: https://sample.example/guide
+        ~~~~~
+        `````
+        The actual source is https://public.example/result
+        """
+
+        XCTAssertEqual(TranscriptLinkPreviewExtractor.firstWebURL(in: markdown)?.absoluteString, "https://public.example/result")
+    }
+
+    func testQuotedSampleHidesURLsUntilTheEnclosingQuoteEnds() {
+        let markdown = """
+        > > ````markdown
+        > > ```hermes-ui
+        > > {"image":{"src":"https://sample.example/photo.jpg"}}
+        > > ```
+        > This ordinary quotation links to https://public.example/article
+        """
+
+        XCTAssertEqual(TranscriptLinkPreviewExtractor.firstWebURL(in: markdown)?.absoluteString, "https://public.example/article")
+    }
+
     func testNonWebSchemesAreIgnored() {
         XCTAssertNil(
             TranscriptLinkPreviewExtractor.firstWebURL(

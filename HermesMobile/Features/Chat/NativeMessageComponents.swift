@@ -29,23 +29,38 @@ private struct NativeMessagePanel<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: symbol)
-                    .foregroundStyle(.appSecondary)
-                    .accessibilityHidden(true)
-                Text(verbatim: title)
-                    .foregroundStyle(.appPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .font(AppFont.headline())
-            .accessibilityAddTraits(.isHeader)
+            NativeMessageHeading(title: title, symbol: symbol)
             content
         }
-        .font(AppFont.subheadline())
-        .foregroundStyle(.appPrimary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .chatTimelineAccessorySurface(fallbackMaterial: .thinMaterial, cornerRadius: 12)
+        .nativeMessagePanelSurface()
+    }
+}
+
+private struct NativeMessageHeading: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol)
+                .foregroundStyle(.appSecondary)
+                .accessibilityHidden(true)
+            Text(verbatim: title)
+                .foregroundStyle(.appPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(AppFont.headline())
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private extension View {
+    func nativeMessagePanelSurface() -> some View {
+        font(AppFont.subheadline())
+            .foregroundStyle(.appPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .chatTimelineAccessorySurface(fallbackMaterial: .thinMaterial, cornerRadius: 12)
     }
 }
 
@@ -53,9 +68,70 @@ private struct NativeMessageCardView: View {
     let card: NativeMessageCard
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var minimumTextWidth: CGFloat = 176
 
     var body: some View {
-        NativeMessagePanel(title: card.title, symbol: "rectangle.on.rectangle") {
+        Group {
+            if let image = card.image {
+                illustratedCard(image)
+            } else {
+                copy
+            }
+        }
+        .nativeMessagePanelSurface()
+    }
+
+    @ViewBuilder
+    private func illustratedCard(_ image: NativeMessageCard.Image) -> some View {
+        switch card.layout {
+        case .imageTop:
+            verticalCard(image, imageFirst: true)
+        case .imageBottom:
+            verticalCard(image, imageFirst: false)
+        case .imageLeading, .imageTrailing:
+            if dynamicTypeSize.isAccessibilitySize {
+                verticalCard(image, imageFirst: true)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    let imageWidth: CGFloat = 104
+                    let spacing: CGFloat = 12
+                    let minimumWidth = imageWidth + spacing + minimumTextWidth
+                    HStack(alignment: .top, spacing: spacing) {
+                        if card.layout == .imageLeading { thumbnail(image, width: imageWidth) }
+                        copy.frame(maxWidth: .infinity, alignment: .leading)
+                        if card.layout == .imageTrailing { thumbnail(image, width: imageWidth) }
+                    }
+                    .frame(minWidth: minimumWidth, idealWidth: minimumWidth, maxWidth: .infinity)
+                    verticalCard(image, imageFirst: true)
+                }
+            }
+        }
+    }
+
+    private func verticalCard(_ image: NativeMessageCard.Image, imageFirst: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if imageFirst { wideImage(image) }
+            copy
+            if !imageFirst { wideImage(image) }
+        }
+    }
+
+    private func wideImage(_ image: NativeMessageCard.Image) -> some View {
+        Color.clear
+            .aspectRatio(16.0 / 9.0, contentMode: .fit)
+            .overlay { NativeCardImageView(image: image) }
+            .clipShape(.rect(cornerRadius: 8))
+    }
+
+    private func thumbnail(_ image: NativeMessageCard.Image, width: CGFloat) -> some View {
+        NativeCardImageView(image: image)
+            .frame(width: width, height: width * 1.2)
+            .clipShape(.rect(cornerRadius: 8))
+    }
+
+    private var copy: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            NativeMessageHeading(title: card.title, symbol: "rectangle.on.rectangle")
             if let detail = card.body {
                 Text(verbatim: detail)
                     .fixedSize(horizontal: false, vertical: true)

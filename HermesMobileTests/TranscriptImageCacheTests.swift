@@ -3,6 +3,37 @@ import XCTest
 @testable import HermesMobile
 
 final class TranscriptImageCacheTests: XCTestCase {
+    func testReconnectedCardLoadsWhileThePreviousHostReadIsStillInFlight() async {
+        let cache = TranscriptImageCache(notificationCenter: NotificationCenter())
+        let reference = TranscriptMediaReference(rawReference: "/workspace/photo.png")
+        let oldKey = NativeCardImageContext(namespace: "same-chat", loadKey: 1).cacheKey(for: reference)
+        let newKey = NativeCardImageContext(namespace: "same-chat", loadKey: 2).cacheKey(for: reference)
+        let first = expectation(description: "old read started")
+        let reconnected = expectation(description: "new connection requested the image")
+        let (waiting, gate) = AsyncStream<Void>.makeStream()
+        let pending = Task {
+            await cache.image(forKey: oldKey) {
+                first.fulfill()
+                for await _ in waiting {}
+                return nil
+            }
+        }
+        await fulfillment(of: [first], timeout: 2)
+        let png = Self.pngData(width: 32, height: 32)
+        let fresh = Task {
+            await cache.image(forKey: newKey) {
+                reconnected.fulfill()
+                return png
+            }
+        }
+        await fulfillment(of: [reconnected], timeout: 2)
+        gate.finish()
+        let newImage = await fresh.value
+        let oldImage = await pending.value
+        XCTAssertEqual(newImage?.cgImage?.width, 32)
+        XCTAssertNil(oldImage)
+    }
+
     func testConcurrentRequestsForOneKeyCallTheLoaderOnce() async {
         let cache = TranscriptImageCache(notificationCenter: NotificationCenter())
         let recorder = LoadRecorder()

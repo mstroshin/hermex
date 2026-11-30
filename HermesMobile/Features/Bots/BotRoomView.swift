@@ -64,7 +64,7 @@ import SwiftUI
                                     room: reader.room,
                                     roster: roster,
                                     avatars: avatars,
-                                    transcriptMediaCacheNamespace: "\(reader.key.server.absoluteString)|bot-room:\(reader.room.id)"
+                                    cardImageContext: reader.cardImageContext(for: event)
                                 )
                             }
                         }
@@ -368,7 +368,7 @@ private struct BotRoomEventView: View {
     let room: BotGroupRoom
     let roster: [BotProfile]
     let avatars: [String: UIImage]
-    let transcriptMediaCacheNamespace: String
+    let cardImageContext: NativeCardImageContext
     @AppStorage(AppHaptics.isEnabledKey) private var isHapticsEnabled = true
     @AppStorage(ChatTranscriptDisplaySettings.showsAssistantTurnTimestampsKey)
     private var showsTimestamps = ChatTranscriptDisplaySettings.defaultShowsTimestamps
@@ -380,7 +380,7 @@ private struct BotRoomEventView: View {
                 MessageBubbleView(
                     message: ChatMessage(role: "user", content: event.payload["text"].text,
                         timestamp: event.timestamp, messageId: String(event.seq)),
-                    transcriptMediaCacheNamespace: transcriptMediaCacheNamespace,
+                    transcriptMediaCacheNamespace: cardImageContext.namespace,
                     contextMenuActions: actions,
                     textOnly: true
                 )
@@ -392,9 +392,10 @@ private struct BotRoomEventView: View {
                     BotRoomMemberAvatar(member: event.member(in: room), roster: roster, avatars: avatars, size: 26)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(event.sender(in: room)).font(AppFont.caption()).foregroundStyle(.appSecondary)
-                        ResponseTextSelection(identity: messageText, collectsGlyphs: responseIsVisible) {
+                        ResponseTextSelection(identity: messageText, inputs: cardImageContext.identity, collectsGlyphs: responseIsVisible) {
                             MarkdownRenderer(content: messageText)
                                 .environment(\.presentsNativeMessageBlocks, true)
+                                .environment(\.nativeCardImageContext, cardImageContext)
                                 .environment(\.markdownTableEdgeFadeColor, nil)
                         }
                         .onGeometryChange(for: Bool.self) { geometry in

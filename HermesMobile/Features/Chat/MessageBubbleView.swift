@@ -209,6 +209,8 @@ struct MessageBubbleView: View {
                 )
             } else {
                 let media = settledReplyMedia.refreshed(
+                    namespace: transcriptMediaCacheNamespace,
+                    loadKey: attachmentAudio?.loadKey,
                     loadImage: loadTranscriptMediaImage,
                     loadData: loadTranscriptMediaData,
                     preview: onPreviewTranscriptMedia
@@ -219,6 +221,7 @@ struct MessageBubbleView: View {
                         workspaceRoot: chatWorkspaceRoot,
                         resolvesBarePaths: resolvesBareMediaPaths,
                         cacheNamespace: transcriptMediaCacheNamespace,
+                        attachmentLoadKey: attachmentAudio?.loadKey,
                         loadsMediaImages: loadTranscriptMediaImage != nil,
                         loadsMediaData: loadTranscriptMediaData != nil,
                         previewsMedia: onPreviewTranscriptMedia != nil
@@ -233,6 +236,8 @@ struct MessageBubbleView: View {
                         onPreviewMedia: media.preview
                     )
                     .environment(\.presentsNativeMessageBlocks, message.role == "assistant")
+                    .environment(\.nativeCardImageContext, NativeCardImageContext(namespace: transcriptMediaCacheNamespace,
+                        loadKey: attachmentAudio?.loadKey, loadHost: media.loadImage))
                 }
                 .onGeometryChange(for: Bool.self) { geometry in
                     guard let viewport = geometry.bounds(of: .scrollView(axis: .vertical)) else { return true }
@@ -931,6 +936,7 @@ private struct SettledReplyInputs: Hashable {
     let workspaceRoot: String?
     let resolvesBarePaths: Bool
     let cacheNamespace: String
+    let attachmentLoadKey: Int?
     let loadsMediaImages: Bool
     let loadsMediaData: Bool
     let previewsMedia: Bool
@@ -938,11 +944,14 @@ private struct SettledReplyInputs: Hashable {
 
 @MainActor
 private final class SettledReplyMedia {
+    private var imageScope: NativeCardImageContext.Identity?
     private var loadImage: ((TranscriptMediaReference) async -> Data?)?
     private var loadData: ((TranscriptMediaReference) async -> Data?)?
     private var preview: ((TranscriptMediaReference) -> Void)?
 
     func refreshed(
+        namespace: String,
+        loadKey: Int?,
         loadImage: ((TranscriptMediaReference) async -> Data?)?,
         loadData: ((TranscriptMediaReference) async -> Data?)?,
         preview: ((TranscriptMediaReference) -> Void)?
@@ -951,11 +960,17 @@ private final class SettledReplyMedia {
         loadData: ((TranscriptMediaReference) async -> Data?)?,
         preview: ((TranscriptMediaReference) -> Void)?
     ) {
+        let scope = NativeCardImageContext(namespace: namespace, loadKey: loadKey, loadHost: loadImage).identity
+        imageScope = scope
         self.loadImage = loadImage
         self.loadData = loadData
         self.preview = preview
         return (
-            loadImage.map { _ in { @MainActor reference in await self.loadImage?(reference) ?? nil } },
+            loadImage.map { _ in { @MainActor reference in
+                guard self.imageScope == scope else { return nil }
+                let data = await self.loadImage?(reference)
+                return self.imageScope == scope ? data : nil
+            } },
             loadData.map { _ in { @MainActor reference in await self.loadData?(reference) ?? nil } },
             preview.map { _ in { self.preview?($0) } }
         )

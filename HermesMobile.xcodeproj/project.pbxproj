@@ -265,6 +265,7 @@
 		8EB2D34EECF75C70AD4DA262 /* NativeMessageDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 632B5D8D93135584971AA52A /* NativeMessageDocument.swift */; };
 		8CDD653F989752B5AF31F78F /* NativeMessageComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFC8D0F9B9D65389BCA81F50 /* NativeMessageComponents.swift */; };
 		AB5ADEA9EB9C513DBB5C6E85 /* NativeMessageDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = A707B3179AE85A24A528F5AE /* NativeMessageDraft.swift */; };
+		433D76DE683A5AAA8E89DA7F /* NativeCardImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2535F5CB2559868E6174C8 /* NativeCardImageView.swift */; };
 		D1FF76200000000000000002 /* MarkdownDiffCodeBlock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1FF76200000000000000001 /* MarkdownDiffCodeBlock.swift */; };
 		C14300000000000000000001 /* StreamingMarkdownSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14300000000000000000002 /* StreamingMarkdownSupport.swift */; };
 		C0DE34000000000000000001 /* TranscriptMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE34000000000000000002 /* TranscriptMedia.swift */; };
@@ -672,6 +673,7 @@
 		C8240A000000000000000003 /* HermesConnectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8240A000000000000000004 /* HermesConnectionTests.swift */; };
 		BE0CA065434952F99B9F40E0 /* NativeMessageDocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C80C03A1F615B818E579827 /* NativeMessageDocumentTests.swift */; };
 		3F06F98880D652C4AD143CF2 /* NativeMessageRenderingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A42D46FF80265600997D1875 /* NativeMessageRenderingTests.swift */; };
+		9E7AAB1860AE56E3A7B011AD /* NativeMessageCardLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54300536E1A2559F9E9F5453 /* NativeMessageCardLayoutTests.swift */; };
 		C87080000000000000000003 /* HermesBrowserSignInTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C87080000000000000000004 /* HermesBrowserSignInTests.swift */; };
 		E1071000000000000000A003 /* HermesTranscribeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1071000000000000000A004 /* HermesTranscribeTests.swift */; };
 		E1040000000000000000A003 /* HermesCronClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1040000000000000000A004 /* HermesCronClientTests.swift */; };
@@ -1033,6 +1035,7 @@
 		632B5D8D93135584971AA52A /* NativeMessageDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageDocument.swift; sourceTree = "<group>"; };
 		CFC8D0F9B9D65389BCA81F50 /* NativeMessageComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageComponents.swift; sourceTree = "<group>"; };
 		A707B3179AE85A24A528F5AE /* NativeMessageDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageDraft.swift; sourceTree = "<group>"; };
+		DF2535F5CB2559868E6174C8 /* NativeCardImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCardImageView.swift; sourceTree = "<group>"; };
 		D1FF76200000000000000001 /* MarkdownDiffCodeBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownDiffCodeBlock.swift; sourceTree = "<group>"; };
 		C14300000000000000000002 /* StreamingMarkdownSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamingMarkdownSupport.swift; sourceTree = "<group>"; };
 		C0DE34000000000000000002 /* TranscriptMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptMedia.swift; sourceTree = "<group>"; };
@@ -1449,6 +1452,7 @@
 		C8240A000000000000000004 /* HermesConnectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HermesConnectionTests.swift; sourceTree = "<group>"; };
 		0C80C03A1F615B818E579827 /* NativeMessageDocumentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageDocumentTests.swift; sourceTree = "<group>"; };
 		A42D46FF80265600997D1875 /* NativeMessageRenderingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageRenderingTests.swift; sourceTree = "<group>"; };
+		54300536E1A2559F9E9F5453 /* NativeMessageCardLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeMessageCardLayoutTests.swift; sourceTree = "<group>"; };
 		C87080000000000000000004 /* HermesBrowserSignInTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HermesBrowserSignInTests.swift; sourceTree = "<group>"; };
 		E1071000000000000000A004 /* HermesTranscribeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HermesTranscribeTests.swift; sourceTree = "<group>"; };
 		E1040000000000000000A004 /* HermesCronClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HermesCronClientTests.swift; sourceTree = "<group>"; };
@@ -1657,6 +1661,7 @@
 				C8240A000000000000000004 /* HermesConnectionTests.swift */,
 				0C80C03A1F615B818E579827 /* NativeMessageDocumentTests.swift */,
 				A42D46FF80265600997D1875 /* NativeMessageRenderingTests.swift */,
+				54300536E1A2559F9E9F5453 /* NativeMessageCardLayoutTests.swift */,
 				C87080000000000000000004 /* HermesBrowserSignInTests.swift */,
 				E1071000000000000000A004 /* HermesTranscribeTests.swift */,
 				E1040000000000000000A004 /* HermesCronClientTests.swift */,
@@ -2235,6 +2240,7 @@
 				632B5D8D93135584971AA52A /* NativeMessageDocument.swift */,
 				CFC8D0F9B9D65389BCA81F50 /* NativeMessageComponents.swift */,
 				A707B3179AE85A24A528F5AE /* NativeMessageDraft.swift */,
+				DF2535F5CB2559868E6174C8 /* NativeCardImageView.swift */,
 				C14300000000000000000002 /* StreamingMarkdownSupport.swift */,
 				C0DE34000000000000000002 /* TranscriptMedia.swift */,
 				C0DE16230000000000000002 /* HTMLReport.swift */,
@@ -3131,6 +3137,7 @@
 				8EB2D34EECF75C70AD4DA262 /* NativeMessageDocument.swift in Sources */,
 				8CDD653F989752B5AF31F78F /* NativeMessageComponents.swift in Sources */,
 				AB5ADEA9EB9C513DBB5C6E85 /* NativeMessageDraft.swift in Sources */,
+				433D76DE683A5AAA8E89DA7F /* NativeCardImageView.swift in Sources */,
 				D1FF76200000000000000002 /* MarkdownDiffCodeBlock.swift in Sources */,
 				C14300000000000000000001 /* StreamingMarkdownSupport.swift in Sources */,
 				C0DE34000000000000000001 /* TranscriptMedia.swift in Sources */,
@@ -3270,6 +3277,7 @@
 				C8240A000000000000000003 /* HermesConnectionTests.swift in Sources */,
 				BE0CA065434952F99B9F40E0 /* NativeMessageDocumentTests.swift in Sources */,
 				3F06F98880D652C4AD143CF2 /* NativeMessageRenderingTests.swift in Sources */,
+				9E7AAB1860AE56E3A7B011AD /* NativeMessageCardLayoutTests.swift in Sources */,
 				C87080000000000000000003 /* HermesBrowserSignInTests.swift in Sources */,
 				E1071000000000000000A003 /* HermesTranscribeTests.swift in Sources */,
 				E1040000000000000000A003 /* HermesCronClientTests.swift in Sources */,

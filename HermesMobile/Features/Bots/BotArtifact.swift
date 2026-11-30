@@ -3,7 +3,7 @@ import Foundation
 struct BotArtifactContext: Hashable {
     let connectionID: UUID
     let profile: String
-    let sessionID: String
+    let sessionID: String?
     let generation: Int
 }
 

@@ -202,6 +202,37 @@ enum TranscriptMediaSegmentCache {
     }
 }
 
+struct TranscriptCodeFence {
+    private var openFence: (run: StreamingMarkdownBlockSplitter.FenceRun, quoteDepth: Int)?
+
+    mutating func consume(_ line: String) -> Bool {
+        var candidate = line[...]
+        var quoteDepth = 0
+        while true {
+            let indent = candidate.prefix(4).prefix(while: { $0 == " " }).count
+            guard indent <= 3 else { break }
+            candidate = candidate.dropFirst(indent)
+            guard candidate.first == ">" else { break }
+            quoteDepth += 1
+            candidate.removeFirst()
+            if candidate.first == " " || candidate.first == "\t" { candidate.removeFirst() }
+        }
+        if let opening = openFence, quoteDepth < opening.quoteDepth { openFence = nil }
+        guard candidate.first == "`" || candidate.first == "~" else { return openFence != nil }
+        while let last = candidate.last, last == " " || last == "\t" || last.isNewline {
+            candidate.removeLast()
+        }
+        if let opening = openFence {
+            if quoteDepth == opening.quoteDepth, opening.run.isClosed(by: candidate) { openFence = nil }
+            return true
+        }
+        guard let opening = StreamingMarkdownBlockSplitter.FenceRun(openingLine: candidate) else { return false }
+        if opening.character == "`", candidate.dropFirst(opening.length).contains("`") { return false }
+        openFence = (opening, quoteDepth)
+        return true
+    }
+}
+
 enum TranscriptMediaParser {
     static func segments(in markdown: String, workspaceRoot: String? = nil,
                          resolvesBarePaths: Bool = false) -> [TranscriptMediaSegment] {
@@ -212,23 +243,14 @@ enum TranscriptMediaParser {
 
         var segments = SegmentBuilder()
         var index = markdown.startIndex
-        var isInFence = false
-        var fenceCharacter: Character?
+        var fence = TranscriptCodeFence()
 
         while index < markdown.endIndex {
             let lineRange = markdown.lineRange(for: index..<index)
             let line = String(markdown[lineRange])
 
-            if isInFence {
+            if fence.consume(line) {
                 segments.appendText(line)
-                if fenceMarker(in: line) == fenceCharacter {
-                    isInFence = false
-                    fenceCharacter = nil
-                }
-            } else if let marker = fenceMarker(in: line) {
-                segments.appendText(line)
-                isInFence = true
-                fenceCharacter = marker
             } else if mayContainMedia(line) {
                 appendMediaSegments(in: line, to: &segments, workspaceRoot: workspaceRoot, resolvesBarePaths: resolvesBarePaths)
             } else {
@@ -632,25 +654,6 @@ enum TranscriptMediaParser {
             end = line.index(after: end)
         }
         return end
-    }
-
-    private static func fenceMarker(in line: String) -> Character? {
-        var index = line.startIndex
-        var leadingSpaces = 0
-
-        while index < line.endIndex, line[index] == " ", leadingSpaces < 4 {
-            leadingSpaces += 1
-            index = line.index(after: index)
-        }
-
-        guard leadingSpaces <= 3 else { return nil }
-        if line[index...].hasPrefix("```") {
-            return "`"
-        }
-        if line[index...].hasPrefix("~~~") {
-            return "~"
-        }
-        return nil
     }
 
     private static let trailingPunctuation: Set<Character> = [".", ",", ";", ":", "!", "?"]

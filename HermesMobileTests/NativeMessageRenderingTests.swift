@@ -30,6 +30,28 @@ final class NativeMessageRenderingTests: XCTestCase {
         XCTAssertTrue(drafts.isEmpty)
     }
 
+    func testImageCardLoadsItsPhotoFromTheConversation() async throws {
+        let path = "/workspace/\(UUID().uuidString).jpg"
+        let alt = "A view of the coast"
+        let content = """
+            ```hermes-ui
+            {"version":1,"blocks":[{"type":"card","title":"Coast","layout":"imageLeading","image":{"src":"\(path)","alt":"\(alt)"}}]}
+            ```
+            """
+        let requested = expectation(description: "Use the current chat's image loader")
+        let imageData = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30)).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        }
+        let window = try await show(role: "assistant", content: content, loadImage: { reference in
+            XCTAssertEqual(reference.source, .localPath(path))
+            requested.fulfill()
+            return imageData
+        })
+        defer { close(window) }
+        await fulfillment(of: [requested], timeout: 5)
+    }
+
     func testNonInteractiveMessagesCannotOfferFormInput() async throws {
         let cases = [
             ("User message", "user", message, false, true),
@@ -49,6 +71,7 @@ final class NativeMessageRenderingTests: XCTestCase {
         content: String,
         streaming: Bool = false,
         permitsDraft: Bool = true,
+        loadImage: ((TranscriptMediaReference) async -> Data?)? = nil,
         onDraft: @escaping (String) -> Void = { _ in XCTFail("Rendering a form must not submit it") }
     ) async throws -> UIWindow {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -59,6 +82,7 @@ final class NativeMessageRenderingTests: XCTestCase {
         let transcript = ScrollView {
             MessageBubbleView(
                 message: ChatMessage(role: role, content: content, timestamp: 1, messageId: UUID().uuidString),
+                loadTranscriptMediaImage: loadImage,
                 transcriptMediaCacheNamespace: "native-message-test",
                 isStreaming: streaming
             )

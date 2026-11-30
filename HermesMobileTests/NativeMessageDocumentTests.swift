@@ -17,6 +17,8 @@ final class NativeMessageDocumentTests: XCTestCase {
             return XCTFail("Expected a card, a table and a form in that order")
         }
         XCTAssertEqual(summary.facts?.first?.value, "Montevideo")
+        XCTAssertNil(summary.image)
+        XCTAssertEqual(summary.layout, .imageTop)
         XCTAssertEqual(comparison.rows.last, ["B", ""])
         XCTAssertEqual(input.fields.map(\.id), ["count", "time", "notes"])
     }
@@ -28,9 +30,49 @@ final class NativeMessageDocumentTests: XCTestCase {
         let end = try XCTUnwrap(note[start...].range(of: "\n```")?.lowerBound)
         let blocks = try XCTUnwrap(NativeMessageDocument.decode(String(note[start..<end])))
         XCTAssertEqual(blocks.count, 3)
-        guard case .card = blocks[0], case .table = blocks[1], case .form = blocks[2] else {
+        guard case .card(let card) = blocks[0], case .table = blocks[1], case .form = blocks[2] else {
             return XCTFail("The platform hint must demonstrate supported native controls")
         }
+        XCTAssertNotNil(card.image)
+    }
+
+    private func imageCard(src: String, alt: String = "Museum entrance", layout: String? = nil) throws -> NativeMessageCard? {
+        var card: [String: Any] = ["type": "card", "title": "Museum", "image": ["src": src, "alt": alt]]
+        if let layout { card["layout"] = layout }
+        let data = try JSONSerialization.data(withJSONObject: ["version": 1, "blocks": [card]])
+        guard case .card(let parsed) = NativeMessageDocument.decode(String(decoding: data, as: UTF8.self))?.first else { return nil }
+        return parsed
+    }
+
+    func testImageOnlyCardRoutesRemoteAndHostSources() throws {
+        for path in ["/workspace/visit photo.HEIC", #"C:\pictures\museum.jpg"#] {
+            let card = try XCTUnwrap(imageCard(src: path))
+            XCTAssertEqual(card.image?.reference.source, .localPath(path))
+            XCTAssertEqual(card.layout, .imageTop)
+        }
+        for url in ["https://photos.example/visit?id=7", "https://photos.example/image.php?format=jpeg"] {
+            let card = try XCTUnwrap(imageCard(src: url))
+            XCTAssertEqual(card.image?.reference.source, .remoteURL(try XCTUnwrap(URL(string: url))))
+            XCTAssertEqual(card.image?.reference.accessibilityName, "Museum entrance")
+        }
+    }
+
+    func testAllImageLayoutsCanBeSelectedAndUnknownLayoutFallsBack() throws {
+        let layouts: [NativeMessageCard.Layout] = [.imageTop, .imageLeading, .imageTrailing, .imageBottom]
+        for layout in layouts {
+            XCTAssertEqual(try imageCard(src: "/photos/visit.png", layout: layout.rawValue)?.layout, layout)
+        }
+        XCTAssertNil(try imageCard(src: "/photos/visit.png", layout: "overlay"))
+    }
+
+    func testInvalidImageSourceOrMissingDescriptionLeavesCodeVisible() throws {
+        for src in ["https:///photo.png", "http://photos.example/p.png", "https://u:p@photos.example/p.png",
+                    "https://photos.example:70000/p.png", "https://photos.example/bad%0Aname", "//photos.example/p.png",
+                    "file:///tmp/photo.png", "data:image/png;base64,AA==", "photo.png", "/tmp/../photo.png", "/tmp/photo.svg"] {
+            XCTAssertNil(try imageCard(src: src), src)
+        }
+        XCTAssertNil(try imageCard(src: "/photos/visit.png", alt: " "))
+        XCTAssertNil(try imageCard(src: "/photos/visit.png", alt: String(repeating: "x", count: 513)))
     }
 
     func testEntireFenceFallsBackWhenAnyBlockCannotRender() {

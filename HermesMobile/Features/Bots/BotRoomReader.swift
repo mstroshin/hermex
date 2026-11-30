@@ -59,6 +59,7 @@ import Observation
     @ObservationIgnored private var recentOwner: UUID?
     @ObservationIgnored private var hasRecentLog = false
     @ObservationIgnored private var wire: (any BotTransport)?
+    @ObservationIgnored private var attachmentGeneration = 0
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var capabilities = BotRoomCapabilities(.null)
     @ObservationIgnored private var lastAuthority: BotJSON?
@@ -108,6 +109,7 @@ import Observation
             return
         }
         let client = makeWire(connection)
+        attachmentGeneration += 1
         wire = client; link = .connecting; errorMessage = nil
         client.onDisconnect = { [weak self] error in
             guard let self, self.wire === client else { return }
@@ -218,6 +220,21 @@ import Observation
         link == .live && !uncertainDisband && !foreignAuthority && capabilities.authority != nil && room.authority == capabilities.authority
     }
     var showsComposer: Bool { !foreignAuthority }
+    func cardImageContext(for event: BotRoomEvent) -> NativeCardImageContext {
+        let profile = event.localImageProfile(in: room)
+        let namespace = "room|\(key.connectionID)|\(room.id)|\(room.authority ?? "")|\(room.epoch ?? 0)|\(profile ?? "")"
+        guard canParticipate, let client = wire, let profile else { return .init(namespace: namespace) }
+        let roomEpoch = room.epoch
+        let context = BotArtifactContext(connectionID: key.connectionID, profile: profile, sessionID: nil, generation: roomEpoch ?? 0)
+        return .init(namespace: namespace, loadKey: attachmentGeneration) { [weak self, weak client] reference in
+            guard let self, let client, self.wire === client, self.canParticipate, self.room.epoch == roomEpoch,
+                  event.localImageProfile(in: self.room) == profile, case let .localPath(path) = reference.source else { return nil }
+            let data = try? await client.artifactData(path: path, context: context, limit: BotArtifactBuffer.maximumBytes)
+            guard self.wire === client, self.canParticipate, self.room.epoch == roomEpoch,
+                  event.localImageProfile(in: self.room) == profile else { return nil }
+            return data
+        }
+    }
     var showsWelcome: Bool { link == .live && !hasEarlier && !BotRoomEvent.hasConversation(in: events) }
     var showsStop: Bool { status.working || status.stopping > 0 || awaitingStop }
     var mayStop: Bool { allows("groups.stop") && !busy && !awaitingStop && status.stopping == 0 && status.stoppable > 0 }

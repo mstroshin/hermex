@@ -16,22 +16,13 @@ enum TranscriptLinkPreviewExtractor {
 
         var segments: [String] = []
         var index = markdown.startIndex
-        var isInFence = false
-        var fenceCharacter: Character?
+        var fence = TranscriptCodeFence()
 
         while index < markdown.endIndex {
             let lineRange = markdown.lineRange(for: index..<index)
             let line = String(markdown[lineRange])
 
-            if isInFence {
-                if fenceMarker(in: line) == fenceCharacter {
-                    isInFence = false
-                    fenceCharacter = nil
-                }
-            } else if let marker = fenceMarker(in: line) {
-                isInFence = true
-                fenceCharacter = marker
-            } else if !shouldSkipLine(line) {
+            if !fence.consume(line), !shouldSkipLine(line) {
                 segments.append(contentsOf: nonInlineCodeSegments(in: line))
             }
 
@@ -181,25 +172,6 @@ enum TranscriptLinkPreviewExtractor {
             cursor = candidate.upperBound
         }
 
-        return nil
-    }
-
-    private static func fenceMarker(in line: String) -> Character? {
-        var index = line.startIndex
-        var leadingSpaces = 0
-
-        while index < line.endIndex, line[index] == " ", leadingSpaces < 4 {
-            leadingSpaces += 1
-            index = line.index(after: index)
-        }
-
-        guard leadingSpaces <= 3, index < line.endIndex else { return nil }
-        if line[index...].hasPrefix("```") {
-            return "`"
-        }
-        if line[index...].hasPrefix("~~~") {
-            return "~"
-        }
         return nil
     }
 

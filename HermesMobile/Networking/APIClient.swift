@@ -318,6 +318,7 @@ extension APIClient {
     static let sharedPublicMediaSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
         return URLSession(configuration: configuration)

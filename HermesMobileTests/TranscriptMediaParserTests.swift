@@ -162,6 +162,41 @@ final class TranscriptMediaParserTests: XCTestCase {
         )
     }
 
+    func testNestedHermesUIExampleRetainsLiteralImagePaths() {
+        let markdown = """
+        ````markdown
+        ```hermes-ui
+        {"version":1,"blocks":[{"type":"card","title":"Example","body":"MEDIA:/tmp/example.png only"}]}
+        ```
+        ````still-an-example
+        ![Sample](/tmp/sample.jpg)
+        ~~~~~
+        `````
+        MEDIA:/tmp/result.png
+        """
+
+        let segments = TranscriptMediaParser.segments(in: markdown)
+        XCTAssertEqual(mediaReferences(in: segments).map(\.rawReference), ["/tmp/result.png"])
+        XCTAssertEqual(textSegments(in: segments).joined(), markdown.replacingOccurrences(of: "MEDIA:/tmp/result.png", with: ""))
+    }
+
+    func testQuotedFenceClosesAtItsOwnDepthAndKeepsOrdinaryQuotedMedia() {
+        let markdown = """
+        > ````markdown
+        > ```hermes-ui
+        > {"body":"MEDIA:/tmp/sample.png only"}
+        > ```
+        > > ````
+        > MEDIA:/tmp/still-sample.png
+        > ````
+        > MEDIA:/tmp/ordinary-quote.png
+        MEDIA:/tmp/result.png
+        """
+
+        let references = mediaReferences(in: TranscriptMediaParser.segments(in: markdown))
+        XCTAssertEqual(references.map(\.rawReference), ["/tmp/ordinary-quote.png", "/tmp/result.png"])
+    }
+
     func testCodeWrappedMediaTagDeliversFile() {
         let segments = TranscriptMediaParser.segments(
             in: "Report: `MEDIA:/tmp/report.pdf`, chart: `MEDIA:https://cdn.example/chart.png`."

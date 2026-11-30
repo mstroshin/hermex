@@ -7,12 +7,15 @@ enum NativeMessageDocument {
         include a fenced `hermes-ui` JSON block. Example:
         ```hermes-ui
         {"version":1,"blocks":[
-          {"type":"card","title":"Visit","body":"Friday morning","facts":[{"label":"City","value":"Montevideo"}]},
+          {"type":"card","title":"Visit","body":"Friday morning","image":{"src":"/workspace/photos/harbor.jpg","alt":"Boats moored in the harbor"},"layout":"imageLeading","facts":[{"label":"City","value":"Montevideo"}]},
           {"type":"table","title":"Routes","columns":["Route","Time"],"rows":[["A","20 min"],["B","35 min"]]},
           {"type":"form","title":"Trip details","fields":[{"id":"city","label":"City","type":"text","required":true},{"id":"guests","label":"Guests","type":"number"},{"id":"route","label":"Route","type":"choice","options":["A","B"]}],"submit":"Review answers"}
         ]}
         ```
-        Include only the components you need, with labels in the user's language. A card needs body or facts. \
+        Include only the components you need, with labels in the user's language. A card needs body, facts or image. \
+        For a photo, use a real HTTPS image URL or an absolute path to a raster image on the Hermes host, plus descriptive alt text. \
+        To find a photo online, use the available tools to get a direct image URL. Use only images you found or created. \
+        Choose imageTop (default), imageLeading, imageTrailing or imageBottom to place it relative to the text. \
         Table rows have one string per column. Form fields have unique ASCII identifiers. Reviewing a form \
         prepares an editable reply in the composer. The user presses Send. Components contain display data only. \
         Never use them for scripts, tool calls or URL actions. Use up to 8 blocks, 12 facts, 6 columns, 24 rows, 8 fields and 12 choices. \
@@ -54,8 +57,9 @@ enum NativeMessageBlock: Hashable, Decodable, Sendable {
         switch self {
         case let .card(card):
             let facts = card.facts ?? []
-            return card.title.isComponentLabel && (card.body != nil || !facts.isEmpty)
+            return card.title.isComponentLabel && (card.body != nil || !facts.isEmpty || card.image != nil)
                 && (card.body.map { $0.isComponentText(limit: 2_000) } ?? true)
+                && (card.image?.isValid ?? true)
                 && facts.count <= 12 && facts.allSatisfy { $0.label.isComponentLabel && $0.value.isComponentText(limit: 400) }
         case let .table(table):
             return table.title.isComponentLabel && (1...6).contains(table.columns.count)
@@ -85,9 +89,50 @@ struct NativeMessageCard: Decodable, Hashable, Sendable {
         let value: String
     }
 
+    struct Image: Decodable, Hashable, Sendable {
+        let src: String
+        let alt: String
+
+        var reference: TranscriptMediaReference {
+            TranscriptMediaReference(rawReference: src, altText: alt)
+        }
+
+        fileprivate var isValid: Bool {
+            guard alt.isComponentText(limit: 512), alt.rangeOfCharacter(from: .controlCharacters) == nil,
+                  src.utf8.count <= 4_096, src == src.trimmingCharacters(in: .whitespacesAndNewlines),
+                  src.rangeOfCharacter(from: .controlCharacters) == nil else { return false }
+            if BotAttachmentUpload.isHostAbsolute(src) {
+                let parts = src.split { $0 == "/" || $0 == "\\" }
+                return !src.hasPrefix("//") && !src.hasSuffix("/") && !src.hasSuffix("\\")
+                    && !parts.contains(".") && !parts.contains("..") && reference.isRasterImageCandidate
+            }
+            guard let components = URLComponents(string: src, encodingInvalidCharacters: false),
+                  components.scheme?.lowercased() == "https", let host = components.encodedHost, !host.isEmpty,
+                  !host.contains("%"), components.user == nil, components.password == nil,
+                  let decoded = src.removingPercentEncoding, decoded.rangeOfCharacter(from: .controlCharacters) == nil,
+                  let hostEnd = components.rangeOfHost?.upperBound else { return false }
+            if src[hostEnd...].hasPrefix(":") {
+                guard let port = components.port, (1...65_535).contains(port) else { return false }
+            }
+            return true
+        }
+    }
+
+    enum Layout: String, Decodable, Sendable {
+        case imageTop, imageLeading, imageTrailing, imageBottom
+    }
+
     let title: String
     let body: String?
     let facts: [Fact]?
+    let image: Image?
+    private let imageLayout: Layout?
+    var layout: Layout { imageLayout ?? .imageTop }
+
+    private enum CodingKeys: String, CodingKey {
+        case title, body, facts, image
+        case imageLayout = "layout"
+    }
 }
 
 struct NativeMessageTable: Decodable, Hashable, Sendable {

@@ -102,7 +102,7 @@ enum StreamingMarkdownBlockSplitter {
 
     private static let whitespacesAndNewlines = CharacterSet.whitespacesAndNewlines
 
-    private struct FenceRun {
+    struct FenceRun {
         let character: Character
         let length: Int
 
